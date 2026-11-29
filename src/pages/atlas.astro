@@ -711,17 +711,14 @@ const annCount = works.filter((w) => w.ann).length;;
           /* 右侧竖排图例：四件挤在同一段时间里，硬摊开会互相压 */
           const lx = w - 190;
           const ly = cy - R * 0.62 + i * 34;
-          const wx = x + (lx - x) * 0.42;
+          const tx = x + (lx - 8 - x) * lk;
+          const ty = y + (ly - y) * lk;
           ctx.beginPath();
           ctx.moveTo(x, y);
-          ctx.lineTo(wx, y);
-          ctx.lineTo(wx + (lx - wx) * lk, y + (ly - y) * lk);
-          ctx.strokeStyle = active ? 'rgba(43,82,255,0.8)' : 'rgba(236,233,227,0.14)';
+          ctx.lineTo(tx, ty);
+          ctx.strokeStyle = active ? 'rgba(43,82,255,0.85)' : 'rgba(236,233,227,0.18)';
           ctx.lineWidth = 1;
           ctx.stroke();
-
-          const tx = wx + (lx - wx) * lk;
-          const ty = y + (ly - y) * lk;
           ctx.beginPath();
           ctx.arc(tx, ty, 1.6, 0, Math.PI * 2);
           ctx.fillStyle = active ? accent() : 'rgba(236,233,227,0.4)';
