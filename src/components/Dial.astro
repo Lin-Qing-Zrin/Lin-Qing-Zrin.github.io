@@ -145,6 +145,8 @@ const terms: Term[] = [
         current = t;
       }
     }
+    root.dataset.liveTerm = current.name;
+    root.dataset.liveDeg = String(Math.round(current.deg));
     if (todayEl) todayEl.textContent = current.name;
     window.dispatchEvent(new CustomEvent('dial:today', { detail: { name: current.name } }));
 

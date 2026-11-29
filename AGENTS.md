@@ -67,7 +67,7 @@ public/
 3. **字体分工**：英文大字用 `var(--font-black)`（Archivo Black）；中文大字用 `var(--font-serif)`（Noto Serif SC 900，首屏名字是**空心描边** `-webkit-text-stroke`）；读数/标签用等宽。
 4. **文案分工**：英文是主语气（标题/导航/按钮/读数标签），中文只做第二行解释（`.cn`）。内容层（作品正文、summary）保持中文。
 5. **动效纪律**：只动 `transform` / `opacity` / `filter`；缓动统一 `var(--ease)`；`prefers-reduced-motion` 下必须全部关闭；不要 scroll-jacking；入场 ≤ 700ms。
-6. **一个 rAF 循环**：逐帧动画都挂在 `Base.astro` 的 `frame()` 里，不要新开 rAF 循环或 pointermove 监听（会叠加泄漏）。
+6. **帧循环别再加新的**：`Base.astro` 的 `frame()` 负责光标、预览框、HUD、视差；Lenis、`Dial.astro`、首屏名字各有自己的循环。**新效果请挂进已有循环**，不要再开 `requestAnimationFrame` 或新的 `pointermove` 监听（会叠加泄漏）。
 7. **Astro scoped style 只能写在 `<style>` 内**；写在 `</style>` 之后会被当文本解析，报 `Expected "}" but found ":"`。
 8. **绝对定位元素量不出文字宽度**：幽灵大字用 `fitGhost()` 按字数估，别用 `scrollWidth`。
 9. **首屏入场要等开场黑场散场**：`initHero()` 会等 `ds:preloaded` 事件再起播，别绕开它，否则动画在黑层背后演完。

@@ -66,10 +66,10 @@ import { practice } from '../data/practice';
       w.__dialBound = true;
       const roll = (window as Window & { dsRoll?: (el: HTMLElement, v: string) => void }).dsRoll;
       const set = (el: HTMLElement, v: string) => (roll ? roll(el, v) : (el.textContent = v));
-      window.addEventListener('dial:view', (e: Event) => {
-        const d = (e as CustomEvent<{ deg: number }>).detail;
-        set(degEl, Math.round(d.deg) + '°');
-      });
+      // 盘面的初始化事件可能早于这里绑定，先按 DOM 上的当前状态对齐一次
+      const dial = document.querySelector<HTMLElement>('[data-dial]');
+      if (dial?.dataset.liveTerm) set(termEl, dial.dataset.liveTerm);
+      if (dial?.dataset.liveDeg) set(degEl, dial.dataset.liveDeg + '°');
       window.addEventListener('dial:today', (e: Event) => {
         const d = (e as CustomEvent<{ name: string }>).detail;
         set(termEl, d.name);
