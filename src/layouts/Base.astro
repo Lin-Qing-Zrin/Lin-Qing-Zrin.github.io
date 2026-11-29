@@ -955,7 +955,11 @@ const {
         });
       }
 
+      let booted = false;
+
       function boot() {
+        if (booted) return;
+        booted = true;
         initPreloader();
         initConsoleNote();
         initRawMode();
@@ -982,8 +986,18 @@ const {
 
       document.addEventListener('astro:page-load', boot);
 
+      /* 兜底：这个模块有时比 astro:page-load 更晚到场（CDN 冷启动、慢网）。
+         那种情况下事件已经派发过了，再等就永远等不到——页面会「有样式但全死」。
+         所以只要文档已经解析完，就自己启动一次。 */
+      if (document.readyState !== 'loading') {
+        window.setTimeout(boot, 0);
+      } else {
+        document.addEventListener('DOMContentLoaded', boot, { once: true });
+      }
+
       // 页面切换前先把遮罩动画复位，让新页面重新播放
       document.addEventListener('astro:before-swap', () => {
+        booted = false;
         document.documentElement.classList.remove('is-ready');
         window.clearInterval(fieldTimer);
         fieldEl = null;
