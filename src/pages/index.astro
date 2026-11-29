@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import Dial from '../components/Dial.astro';
+import StarPlate from '../components/StarPlate.astro';
 import Field from '../components/Field.astro';
 import { practice } from '../data/practice';
 ---
@@ -40,7 +40,7 @@ import { practice } from '../data/practice';
       </div>
 
       <div class="hero__globe" data-reveal style="--d:2">
-        <Dial />
+        <StarPlate compact />
       </div>
     </div>
 
@@ -67,7 +67,7 @@ import { practice } from '../data/practice';
       const roll = (window as Window & { dsRoll?: (el: HTMLElement, v: string) => void }).dsRoll;
       const set = (el: HTMLElement, v: string) => (roll ? roll(el, v) : (el.textContent = v));
       // 盘面的初始化事件可能早于这里绑定，先按 DOM 上的当前状态对齐一次
-      const dial = document.querySelector<HTMLElement>('[data-dial]');
+      const dial = document.querySelector<HTMLElement>('[data-atlas]');
       if (dial?.dataset.liveTerm) set(termEl, dial.dataset.liveTerm);
       if (dial?.dataset.liveDeg) set(degEl, dial.dataset.liveDeg + '°');
       window.addEventListener('dial:today', (e: Event) => {

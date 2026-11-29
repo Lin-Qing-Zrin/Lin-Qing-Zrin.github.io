@@ -903,7 +903,9 @@ html.is-ready .line-mask > span {
   }
 }
 .hero__globe {
-  width: min(100%, clamp(300px, 52vh, 560px));
+  position: relative;
+  aspect-ratio: 1;
+  width: min(100%, clamp(360px, 64vh, 680px));
   justify-self: center;
 }
 .hero__top {
