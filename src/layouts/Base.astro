@@ -597,6 +597,12 @@ const {
           el.style.display = 'none';
           return;
         }
+        // /atlas 自带开场，别再盖一层问候
+        if (document.querySelector('.atlas')) {
+          el.remove();
+          document.dispatchEvent(new Event('ds:preloaded'));
+          return;
+        }
 
         const word = el.querySelector<HTMLElement>('[data-preloader-word]');
         const words = ['你好', 'Hello', 'Bonjour', 'नमस्ते', 'Ciao', 'Olá', 'こんにちは', 'Hallå', 'Hallo'];
