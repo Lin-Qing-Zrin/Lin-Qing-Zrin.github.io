@@ -88,19 +88,9 @@ const { compact = false } = Astro.props as { compact?: boolean };
   .starplate.is-compact .sp-center { display: none; }
   .starplate.is-compact .sp-caption { min-height: 0; padding: 8px 0 10px; border-bottom: 0; }
   .starplate.is-compact .sp-scroll { pointer-events: none; }
-  .starplate.is-compact .sp-volume { opacity: 0; transition: opacity 1.1s var(--ease) 0.15s; }
-  .starplate.is-compact[data-ready] .sp-volume { opacity: 1; }
-  .starplate.is-compact::after {
-    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5;
-    background: radial-gradient(circle at 50% 48%, rgba(43, 82, 255, 0.42) 0%, rgba(43, 82, 255, 0) 62%);
-    opacity: 0;
-  }
-  .starplate.is-compact[data-ready]::after { animation: sp-ignite 1.5s var(--ease) both; }
-  @keyframes sp-ignite {
-    0% { opacity: 0; }
-    14% { opacity: 1; }
-    100% { opacity: 0; }
-  }
+  .starplate[data-motion-mounted]:not([data-entered]) .sp-volume,
+  .starplate[data-motion-mounted]:not([data-entered]) .sp-nodes { will-change:opacity; }
+  @media(max-width:999px) { .starplate.is-compact .sp-stage { height:clamp(380px,105vw,650px); } }
   .starplate[data-dense=true] .sp-node span { display: none; }
   .starplate[data-dense=true] .sp-center strong { font-size: 28px; }
 

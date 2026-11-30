@@ -25,6 +25,11 @@ function mount(root) {
   let rotation = -8, target = -8, selected = -1, scale = .5, width = 400;
   let paused = false, hover = false, visible = true, ready = false, last = 0, dirty = true;
   let reduced = media.matches, forced = false, day = '';
+  let entrance = 0, entered = false, revealStarted = false;
+  root.dataset.motionMounted = 'true';
+  const revealLayers = [$('[data-volume]'),$('[data-nodes]')];
+  function finishEntrance(){entrance=1;entered=true;root.dataset.entered='true';dirty=true}
+  root.addEventListener('focusin',finishEntrance,options);
   const lines = [], stars = [], labels = [];
   const longitudes = works.map((_, i) => -58 + i * 360 / Math.max(1, works.length));
   const latitudes = works.map((_, i) => [-23,24,-12,18][i % 4]);
@@ -56,11 +61,14 @@ function mount(root) {
   });
 
   function project([x,y,z]) {
-    const a=rotation*DEG,xx=x*Math.cos(a)+z*Math.sin(a),zz=-x*Math.sin(a)+z*Math.cos(a);
+    const unfold=1-Math.pow(1-entrance,3),fold=1-unfold;
+    [x,y,z]=orient([x,y,z],fold*76,fold*-24);
+    const a=(rotation-fold*105)*DEG,xx=x*Math.cos(a)+z*Math.sin(a),zz=-x*Math.sin(a)+z*Math.cos(a);
     const [X,Y,Z]=orient([xx,y,zz],-15,-18),k=920/(920-Z);
-    return {x:X*k,y:Y*k,k,depth:Math.max(0,Math.min(1,(Z+330)/660))};
+    return {x:X*k*(1+fold*.3),y:Y*k*(1+fold*.3)+fold*72,k,depth:Math.max(0,Math.min(1,(Z+330)/660))};
   }
   function render() {
+    revealLayers.forEach(e=>e.style.opacity=String(Math.min(1,entrance*4)));
     for(const l of lines) {
       const a=project(l.a),b=project(l.b),dx=b.x-a.x,dy=b.y-a.y,depth=(a.depth+b.depth)/2,active=l.owner===selected&&selected>=0;
       l.e.style.transform=`translate(${a.x}px,${a.y}px) rotate(${Math.atan2(dy,dx)}rad) scale(${Math.hypot(dx,dy)},${active?1.25:.65+depth*.65})`;
@@ -128,7 +136,7 @@ function mount(root) {
   const motionButton=document.createElement('button');motionButton.type='button';motionButton.className='sp-motion';
   motionButton.style.cssText='background:none;border:0;color:inherit;font:inherit;cursor:pointer;min-height:28px';
   $('.sp-time').append(motionButton);
-  function motion(){reduced=media.matches||forced;root.dataset.reduced=String(reduced);motionButton.textContent=media.matches?'系统静态':forced?'Motion off · 动态关':'Motion on · 动态开';motionButton.disabled=media.matches;motionButton.setAttribute('aria-pressed',String(reduced));controls();rotation=target;dirty=true;render()}
+  function motion(){reduced=media.matches||forced;if(reduced)finishEntrance();root.dataset.reduced=String(reduced);motionButton.textContent=media.matches?'系统静态':forced?'Motion off · 动态关':'Motion on · 动态开';motionButton.disabled=media.matches;motionButton.setAttribute('aria-pressed',String(reduced));controls();rotation=target;dirty=true;render()}
   motionButton.addEventListener('click',()=>{forced=!forced;motion()},options);media.addEventListener('change',motion,options);
   function clock() {
     const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
@@ -143,7 +151,7 @@ function mount(root) {
   }
   function resize(){width=stage.clientWidth;scale=Math.min(width/810,stage.clientHeight/820,1);root.dataset.dense=String(scale<0.5);$('[data-volume]').style.transform=`translate(-50%,-50%) scale(${scale})`;$('.sp-runway').style.height=`calc(100% + ${works.length*360}px)`;dirty=true;render()}
   const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(stage);
-  const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;last=0;dirty=true},{threshold:.05});observer.observe(stage);
+  const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;last=0;dirty=true;if(e.intersectionRatio>=.32)revealStarted=true},{threshold:[0,.05,.32]});observer.observe(stage);
   const start=()=>{ready=true;root.dataset.ready='true';dirty=true};
   document.addEventListener('ds:preloaded',start,options);
   const pre=document.querySelector('[data-preloader]');
@@ -155,7 +163,8 @@ function mount(root) {
       if(document.hidden||!visible||!ready){last=0;return}
       if(now-clockAt>1000){clock();clockAt=now}
       const dt=Math.min((now-(last||now-16))/1000,.045);last=now;
-      const spinning=selected<0&&!paused&&!hover&&!reduced;
+      if(!entered&&revealStarted){entrance=Math.min(1,entrance+dt/.68);dirty=true;if(entrance===1)finishEntrance()}
+      const spinning=entered&&selected<0&&!paused&&!hover&&!reduced;
       if(spinning)target+=dt*5;
       if(reduced)rotation=target;else if(Math.abs(target-rotation)>.025){rotation+=(target-rotation)*(1-Math.exp(-dt*9));dirty=true}else if(rotation!==target){rotation=target;dirty=true}
       if(dirty||spinning)render();
