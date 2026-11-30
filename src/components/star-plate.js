@@ -28,20 +28,21 @@ function mount(root) {
   const lines = [], stars = [], labels = [];
   const longitudes = works.map((_, i) => -58 + i * 360 / Math.max(1, works.length));
   const latitudes = works.map((_, i) => [-23,24,-12,18][i % 4]);
-  const positions = longitudes.map((lon, i) => sphere(lon, latitudes[i]));
+  const WORK_R = 302;
+  const positions = longitudes.map((lon, i) => sphere(lon, latitudes[i], WORK_R));
   const pinPosition = orient([Math.cos(DEG * 60) * 329, Math.sin(DEG * 60) * 329, 0], 66, -18);
   const element = (cls, parent) => {
     const e = document.createElement('div'); e.className = cls; $(parent).append(e); return e;
   };
   const line = (a,b,weight,owner=-1) => lines.push({a,b,weight,owner,e:element('sp-line','[data-lines]')});
   const point = (p,size,owner=-1) => stars.push({p,size,owner,e:element('sp-dot','[data-stars]')});
-  for (const [r,tilt,turn,weight] of [[304,66,-18,.54],[276,-34,52,.32],[320,24,-63,.32]]) {
+  for (const [r,tilt,turn,weight] of [[304,66,-18,.78],[276,-34,52,.5],[320,24,-63,.48]]) {
     const pts = Array.from({length:73}, (_,i) => orient([Math.cos(i*Math.PI/36)*r,Math.sin(i*Math.PI/36)*r,0],tilt,turn));
     for (let i=0;i<72;i++) line(pts[i],pts[i+1],weight);
   }
   for (let i=0;i<96;i++) {
     const a=i*Math.PI/48, r=i%4===0?294:299;
-    line(orient([Math.cos(a)*r,Math.sin(a)*r,0],66,-18),orient([Math.cos(a)*306,Math.sin(a)*306,0],66,-18),i%4===0?.6:.23);
+    line(orient([Math.cos(a)*r,Math.sin(a)*r,0],66,-18),orient([Math.cos(a)*306,Math.sin(a)*306,0],66,-18),i%4===0?.8:.34);
   }
   names.forEach((t,i) => {
     const a=i*Math.PI/12,e=element('sp-term','[data-terms]'); e.textContent=t;
@@ -50,7 +51,7 @@ function mount(root) {
   for(let i=0;i<70;i++) point(sphere(i*137.508,Math.asin(1-2*(i+.5)/70)/DEG,230+(i%7)*10),i%9===0?2:1);
   const shapes=[[[0,0],[-37,-14],[-65,16],[-40,44],[4,31],[28,52]],[[0,0],[28,-39],[64,-17],[45,24],[75,52],[103,34]],[[0,0],[-32,36],[-8,67],[34,43],[70,57],[84,19]],[[0,0],[-37,-31],[-72,-15],[-89,24],[-54,57],[-15,39]]];
   works.forEach((_,i) => {
-    const pts=shapes[i%4].map(([x,y])=>sphere(longitudes[i]+x*.2,latitudes[i]+y*.2));
+    const pts=shapes[i%4].map(([x,y])=>sphere(longitudes[i]+x*.16,latitudes[i]+y*.16,WORK_R));
     pts.forEach((p,j)=>{point(p,j?2.5:4,i);if(j)line(pts[j-1],p,.85,i)});
   });
 
@@ -77,7 +78,7 @@ function mount(root) {
       const p=project(positions[i]),px=p.x*scale;
       b.style.transform=`translate(${px}px,${p.y*scale}px) scale(${.72+.32*p.k})`;
       b.style.opacity=String(i===selected?1:.4+.6*p.depth);
-      b.classList.toggle('west',px>width/2-100||(px<0&&px>-width/2+100));
+      b.classList.toggle('west',px>width/2-70||(px<0&&px>-width/2+70));
     });
     const pin=project(pinPosition);
     $('[data-pin]').style.transform=`translate(${pin.x*scale}px,${pin.y*scale}px)`;
@@ -140,7 +141,7 @@ function mount(root) {
     document.querySelectorAll('[data-deg]').forEach(e=>e.textContent=deg+(valid?'°':''));
     window.dispatchEvent(new CustomEvent('dial:today',{detail:{name,deg}}));
   }
-  function resize(){width=stage.clientWidth;scale=Math.min(width/810,stage.clientHeight/820,1);$('[data-volume]').style.transform=`translate(-50%,-50%) scale(${scale})`;$('.sp-runway').style.height=`calc(100% + ${works.length*360}px)`;dirty=true;render()}
+  function resize(){width=stage.clientWidth;scale=Math.min(width/810,stage.clientHeight/820,1);root.dataset.dense=String(scale<0.5);$('[data-volume]').style.transform=`translate(-50%,-50%) scale(${scale})`;$('.sp-runway').style.height=`calc(100% + ${works.length*360}px)`;dirty=true;render()}
   const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(stage);
   const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;last=0;dirty=true},{threshold:.05});observer.observe(stage);
   const start=()=>{ready=true;root.dataset.ready='true';dirty=true};
