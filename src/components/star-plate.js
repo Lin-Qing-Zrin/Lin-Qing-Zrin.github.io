@@ -26,6 +26,41 @@ function mount(root) {
   let paused = false, hover = false, visible = true, ready = false, last = 0, dirty = true;
   let reduced = media.matches, forced = false, day = '';
   let entrance = 0, entered = false, revealStarted = false;
+  let drag=null, momentum=0, direction=1, suppressClick=false;
+  const sensitivity=()=>180/Math.max(width,280);
+  function release(e){
+    if(!drag||e.pointerId!==drag.id)return;
+    const moved=drag.active; suppressClick=moved;
+    if(e.type!=='pointerup'||performance.now()-drag.time>100||reduced)momentum=0;
+    if(moved){hover=false;paused=false;if(Math.abs(momentum)>1)direction=Math.sign(momentum)}
+    drag=null;root.dataset.dragging='false';root.dataset.coasting=String(moved&&!reduced&&Math.abs(momentum)>5);
+    if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId);
+    controls();
+  }
+  stage.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0||drag||e.target.closest('[data-spin]'))return;
+    suppressClick=false;momentum=0;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,time:performance.now(),active:false};
+  },options);
+  window.addEventListener('pointerup',release,options);
+  window.addEventListener('pointercancel',release,options);
+  window.addEventListener('blur',()=>{if(drag)release({pointerId:drag.id,type:'cancel'})},options);
+  stage.addEventListener('lostpointercapture',release,options);
+  stage.addEventListener('dragstart',e=>e.preventDefault(),options);
+  stage.addEventListener('click',e=>{if(suppressClick){e.preventDefault();e.stopPropagation();suppressClick=false}}, {...options,capture:true});
+  function move(e){
+    if(!drag||drag.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y,now=performance.now();
+    if(!drag.active){
+      if(Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)){drag=null;return}
+      if(Math.abs(dx)<7)return;
+      drag.active=true;stage.setPointerCapture(e.pointerId);finishEntrance();select(-1,true);paused=false;hover=false;
+      root.dataset.dragging='true';root.dataset.coasting='false';
+    }
+    const delta=(e.clientX-drag.last)*sensitivity(),elapsed=Math.max(8,now-drag.time)/1000;
+    momentum=momentum*.25+Math.max(-240,Math.min(240,delta/elapsed))*.75;
+    rotation+=delta;target=rotation;drag.last=e.clientX;drag.time=now;dirty=true;
+  }
   root.dataset.motionMounted = 'true';
   const revealLayers = [$('[data-volume]'),$('[data-nodes]')];
   function finishEntrance(){entrance=1;entered=true;root.dataset.entered='true';dirty=true}
@@ -98,6 +133,7 @@ function mount(root) {
     b.setAttribute('aria-pressed',String(reduced||paused||selected>=0));
   }
   function select(i,instant=false,sync=true) {
+    momentum=0;root.dataset.coasting="false";
     i=Math.max(-1,Math.min(works.length-1,i));
     if(i!==selected) {
       selected=i;root.dataset.selected=String(i);
@@ -119,7 +155,7 @@ function mount(root) {
     node.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')hover=true},options);
     node.addEventListener('pointerleave',()=>{hover=false},options);
   });
-  root.addEventListener('focusin',()=>{hover=true},options);
+  root.addEventListener('focusin',e=>{hover=e.target.matches(':focus-visible')},options);
   root.addEventListener('focusout',e=>{if(!root.contains(e.relatedTarget))hover=false},options);
   scroll.addEventListener('scroll',()=>select(Math.round(scroll.scrollTop/360)-1,false,false),{...options,passive:true});
   scroll.addEventListener('keydown',e=>{
@@ -130,13 +166,13 @@ function mount(root) {
   $('[data-prev]').addEventListener('click',e=>select(selected<=0?works.length-1:selected-1,e.detail===0),options);
   $('[data-next]').addEventListener('click',e=>select(selected>=works.length-1?0:selected+1,e.detail===0),options);
   $('[data-home]').addEventListener('click',e=>{paused=false;hover=false;select(-1,e.detail===0);controls()},options);
-  $('[data-spin]').addEventListener('click',()=>{if(selected>=0){paused=false;select(-1)}else paused=!paused;hover=false;controls()},options);
+  $('[data-spin]').addEventListener('click',()=>{if(selected>=0){paused=false;select(-1)}else paused=!paused;momentum=0;hover=false;controls()},options);
   $('[data-pin]').addEventListener('click',()=>window.dsFound?.('pin'),options);
   // Explicit per-widget reduced motion control also supports previewing the static state.
   const motionButton=document.createElement('button');motionButton.type='button';motionButton.className='sp-motion';
   motionButton.style.cssText='background:none;border:0;color:inherit;font:inherit;cursor:pointer;min-height:28px';
   $('.sp-time').append(motionButton);
-  function motion(){reduced=media.matches||forced;if(reduced)finishEntrance();root.dataset.reduced=String(reduced);motionButton.textContent=media.matches?'系统静态':forced?'Motion off · 动态关':'Motion on · 动态开';motionButton.disabled=media.matches;motionButton.setAttribute('aria-pressed',String(reduced));controls();rotation=target;dirty=true;render()}
+  function motion(){reduced=media.matches||forced;if(reduced){momentum=0;finishEntrance()}root.dataset.reduced=String(reduced);motionButton.textContent=media.matches?'系统静态':forced?'Motion off · 动态关':'Motion on · 动态开';motionButton.disabled=media.matches;motionButton.setAttribute('aria-pressed',String(reduced));controls();rotation=target;dirty=true;render()}
   motionButton.addEventListener('click',()=>{forced=!forced;motion()},options);media.addEventListener('change',motion,options);
   function clock() {
     const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
@@ -159,13 +195,18 @@ function mount(root) {
   clock();resize();motion();
   let clockAt=0;
   return {
+    move,
     frame(now){
-      if(document.hidden||!visible||!ready){last=0;return}
+      if(!entered&&ready&&!document.hidden){const r=stage.getBoundingClientRect();if(r.top<innerHeight*.72&&r.bottom>0){revealStarted=true;visible=true}}
+      if(document.hidden||!visible||!ready){last=0;momentum=0;return}
       if(now-clockAt>1000){clock();clockAt=now}
       const dt=Math.min((now-(last||now-16))/1000,.045);last=now;
       if(!entered&&revealStarted){entrance=Math.min(1,entrance+dt/.68);dirty=true;if(entrance===1)finishEntrance()}
-      const spinning=entered&&selected<0&&!paused&&!hover&&!reduced;
-      if(spinning)target+=dt*5;
+      const spinning=entered&&!drag&&selected<0&&!paused&&!hover&&!reduced;
+      if(spinning){
+        if(Math.abs(momentum)>5){momentum*=Math.exp(-dt*2.4);target+=dt*momentum;rotation=target;dirty=true}
+        else {momentum=0;target+=dt*5*direction;rotation=target;dirty=true;root.dataset.coasting='false'}
+      }
       if(reduced)rotation=target;else if(Math.abs(target-rotation)>.025){rotation+=(target-rotation)*(1-Math.exp(-dt*9));dirty=true}else if(rotation!==target){rotation=target;dirty=true}
       if(dirty||spinning)render();
     },
@@ -178,3 +219,5 @@ export function initStarPlates(){
 }
 export function updateStarPlates(now){for(const instance of instances.values())instance.frame(now)}
 export function destroyStarPlates(){for(const instance of instances.values())instance.destroy();instances.clear()}
+
+export function moveStarPlates(event){for(const instance of instances.values())instance.move(event)}

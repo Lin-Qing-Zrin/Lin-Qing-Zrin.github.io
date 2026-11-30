@@ -88,7 +88,7 @@ const {
 
     <script>
       import Lenis from 'lenis';
-      import { initStarPlates, updateStarPlates, destroyStarPlates } from '../components/star-plate.js';
+      import { initStarPlates, updateStarPlates, destroyStarPlates, moveStarPlates } from '../components/star-plate.js';
 
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const isTouch = window.matchMedia('(hover: none)').matches;
@@ -118,6 +118,7 @@ const {
       window.addEventListener(
         'pointermove',
         (e) => {
+          moveStarPlates(e);
           pointer.x = e.clientX;
           pointer.y = e.clientY;
           if (!pointer.moved) {
