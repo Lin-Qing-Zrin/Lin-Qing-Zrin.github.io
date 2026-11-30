@@ -10,21 +10,15 @@ import { practice } from '../data/practice';
     <Field cols={4} />
 
     <div class="hero__grid">
-      <div>
+      <div class="hero__intro">
         <div class="hero__top" data-reveal>
           <p class="mono" data-boot>Film · Game · VFX · Self-media</p>
         </div>
 
-        <p class="hero__tag mono" data-reveal>Tupo_</p>
-
-        <h1 class="t-display hero__name" data-cursor="hover">
-          <span class="line-mask"
-            ><span style="--i:0" data-namefx
-              ><span class="fx-ch">小</span><span class="fx-ch">满</span></span
-            ></span
-          >
-          <span class="hero__fill" aria-hidden="true">小满</span>
+        <h1 class="hero__wordmark" aria-label="Tupo_Xiaoman" data-reveal>
+          <span>Tupo_</span><span>Xiaoman</span>
         </h1>
+        <p class="hero__signature" data-reveal>小满</p>
 
         <p class="hero__motto" data-reveal style="--d:1">
           何须多虑盈亏事，终归小满胜完全
@@ -37,9 +31,10 @@ import { practice } from '../data/practice';
             >短片、游戏场景、特效 —— 一个人写、一个人搭、一个人剪，AI 只在我需要它的时候上场。苏州，数字媒体技术专业在读。</span
           >
         </p>
+        <a class="hero__descend mono" href="#creative-atlas">SCROLL TO EXPLORE <span>向下，循星而行 ↓</span></a>
       </div>
 
-      <div class="hero__globe" data-reveal style="--d:2">
+      <div class="hero__globe" id="creative-atlas">
         <StarPlate compact />
       </div>
     </div>
@@ -78,155 +73,6 @@ import { practice } from '../data/practice';
 
     document.addEventListener('astro:page-load', bindDialReadout);
     bindDialReadout();
-
-    // 名字：描边之外，指针附近"渗"进一团暖墨——越靠近，填进来的面积越大
-    function bindNameFocus() {
-      const name = document.querySelector<HTMLElement>('[data-namefx]');
-      const box = document.querySelector<HTMLElement>('.hero__name');
-      if (!name || !box) return;
-      const w = window as Window & { __nameFx?: boolean };
-      if (w.__nameFx) return;
-      w.__nameFx = true;
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-      let mx = 0;
-      let my = 0;
-      let inside = false;
-      let radius = 0;
-      let target = 0;
-
-      box.addEventListener('pointerenter', () => {
-        inside = true;
-      });
-      box.addEventListener('pointerleave', () => {
-        inside = false;
-      });
-
-      const loop = () => {
-        if (inside) {
-          const r = box.getBoundingClientRect();
-          mx = Math.round(pxLast - r.left);
-          my = Math.round(pyLast - r.top);
-          box.style.setProperty('--fx', `${mx}px`);
-          box.style.setProperty('--fy', `${my}px`);
-        }
-        target = inside ? 128 : 0;
-        radius += (target - radius) * 0.12;
-        if (radius < 0.4 && target === 0) radius = 0;
-        box.style.setProperty('--fr', `${radius.toFixed(1)}px`);
-        requestAnimationFrame(loop);
-      };
-
-      let pxLast = 0;
-      let pyLast = 0;
-      document.addEventListener(
-        'pointermove',
-        (e) => {
-          pxLast = e.clientX;
-          pyLast = e.clientY;
-        },
-        { passive: true },
-      );
-      loop();
-    }
-    document.addEventListener('astro:page-load', bindNameFocus);
-    bindNameFocus();
-
-    /* 首屏拆解：向下滚时名字缩进左上角导航、地球缩向右下、其余淡出 */
-    function bindHeroMorph() {
-      const hero = document.querySelector<HTMLElement>('.hero--instrument');
-      const nameEl = hero?.querySelector<HTMLElement>('.hero__name');
-      const globe = hero?.querySelector<HTMLElement>('.hero__globe');
-      const top = hero?.querySelector<HTMLElement>('.hero__top');
-      const lede = hero?.querySelector<HTMLElement>('.hero__lede-s');
-      const bottom = hero?.querySelector<HTMLElement>('.hero__bottom');
-      const brand = document.querySelector<HTMLElement>('.site-header .brand');
-      if (!hero || !nameEl || !globe || !brand) return;
-      const W = window as Window & { __heroMorph?: boolean };
-      if (W.__heroMorph) return;
-      W.__heroMorph = true;
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-      const fly = document.createElement('div');
-      fly.className = 'fly-name';
-      fly.textContent = '小满';
-      fly.setAttribute('aria-hidden', 'true');
-      document.body.appendChild(fly);
-
-      let startX = 0;
-      let startY = 0;
-      let gdx = 0;
-      let gdy = 0;
-      let globeScale = 0.3;
-
-      const measure = () => {
-        fly.style.fontSize = getComputedStyle(nameEl).fontSize;
-        const r = nameEl.getBoundingClientRect();
-        startX = r.left;
-        startY = r.top + window.scrollY;
-        const g = globe.getBoundingClientRect();
-        gdx = window.innerWidth - 210 - (g.left + g.width / 2);
-        gdy = window.innerHeight - 210 - (g.top + g.height / 2);
-        globeScale = Math.max(0.12, 190 / Math.max(1, g.width));
-      };
-
-      let cur = 0;
-      let target = 0;
-      let raf = 0;
-
-      const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-
-      const apply = () => {
-        cur += (target - cur) * 0.16;
-        const p = cur;
-
-        if (p < 0.004) {
-          fly.style.opacity = '0';
-          nameEl.style.opacity = '';
-          brand.style.opacity = '';
-        } else {
-          const br = brand.getBoundingClientRect();
-          const scale = Math.max(0.05, br.height / Math.max(1, fly.offsetHeight));
-          const sc = 1 + (scale - 1) * p;
-          const x = startX + (br.left - startX) * p;
-          const startViewY = startY - window.scrollY;
-          const endViewY = br.top + br.height / 2 - (fly.offsetHeight * sc) / 2;
-          const y = startViewY + (endViewY - startViewY) * p;
-          fly.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
-          fly.style.opacity = String(p > 0.9 ? clamp01(1 - (p - 0.9) / 0.1) : clamp01((p - 0.07) / 0.07));
-
-          // 只有名字离开原位；其余内容照常随页面滚走，不做集体淡出（否则中间会留一大片空场）
-          nameEl.style.opacity = String(clamp01(1 - p / 0.1));
-          brand.style.opacity = String(clamp01((p - 0.9) / 0.1));
-        }
-
-        if (Math.abs(target - cur) > 0.002) raf = requestAnimationFrame(apply);
-        else raf = 0;
-      };
-
-      const onScroll = () => {
-        const h = hero.offsetHeight || window.innerHeight;
-        const next = clamp01(window.scrollY / (h * 0.42));
-        if (next === target && raf) return;
-        target = next;
-        if (!raf) raf = requestAnimationFrame(apply);
-      };
-
-      measure();
-      onScroll();
-      window.addEventListener('scroll', onScroll, { passive: true });
-      window.addEventListener('resize', () => {
-        measure();
-        onScroll();
-      });
-      document.addEventListener('astro:before-swap', () => {
-        fly.remove();
-        (window as Window & { __heroMorph?: boolean }).__heroMorph = false;
-      });
-    }
-
-    document.addEventListener('astro:page-load', bindHeroMorph);
-    bindHeroMorph();
 
     /* PRACTICE：一个会走的方框，框里是一条连续的图带——指针往下走，带子像滚轮一样连续滚 */
     function bindPracticePeek() {
@@ -408,7 +254,31 @@ import { practice } from '../data/practice';
   </section>
 
   <style>
-    .hero__globe { width: 100%; max-width: none; aspect-ratio: auto; }
+    .hero--instrument { align-items:center; }
+    .hero__grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 48px; padding-block:24px; }
+    .hero__intro { display:contents; }
+    .hero__top,.hero__wordmark { grid-column:1 / -1; }
+    .hero__signature,.hero__motto,.hero__lede-s,.hero__descend { grid-column:1; }
+    .hero__wordmark { margin:0; font-family:var(--font-black); font-weight:400; font-size:clamp(64px,10.7vw,172px); line-height:.94; letter-spacing:-.065em; white-space:nowrap; color:var(--ink); }
+    .hero__signature { margin:20px 0 28px; font-family:var(--font-serif); font-size:clamp(22px,2.2vw,32px); letter-spacing:.35em; }
+    .hero__motto { margin-top:0; }
+    .hero__lede-s { max-width:42ch; width:100%; font-size:14px; }
+    .hero__globe { position:relative; grid-column:2; grid-row:3 / span 4; width:100%; max-width:none; aspect-ratio:auto; scroll-margin-top:100px; }
+    .hero__descend { display:flex; gap:20px; width:fit-content; margin-top:40px; color:var(--gray); font-size:9px; text-decoration:none; }
+    .hero__descend span { letter-spacing:.1em; }
+    @media(max-width:999px) {
+      .hero--instrument { padding-top:96px; }
+      .hero__grid { display:block; padding:0; }
+      .hero__intro { min-height:calc(100svh - 76px); display:flex; flex-direction:column; align-items:flex-start; justify-content:center; padding-bottom:64px; box-sizing:border-box; }
+      .hero__wordmark { font-size:16.7vw; line-height:1.02; white-space:normal; letter-spacing:-.065em; }
+      .hero__wordmark>span { display:block; }
+      .hero__wordmark>span:first-child { font-size:1.45em; }
+      .hero__signature { margin:22px 0 28px; font-size:24px; }
+      .hero__lede-s { width:100%; font-size:13px; margin-top:20px; }
+      .hero__descend { margin-top:40px; }
+      .hero__globe { position:relative; bottom:auto; width:100%; padding-top:24px; }
+    }
+    @media(prefers-reduced-motion:reduce) { .hero__wordmark,.hero__signature { transform:none !important; opacity:1 !important; transition:none !important; } }
     .hero__name .line-mask {
       overflow: visible;
     }
