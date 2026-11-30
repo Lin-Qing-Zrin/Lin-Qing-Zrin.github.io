@@ -68,3 +68,66 @@ $env:PATH = 'F:\deepseek\test2\.tooling;' + $env:PATH
 - 未做真机或真人测试；没有访问线上部署或触发发布。
 
 本说明另作 docs 提交，便于两个效果分别 revert。停止在当前分支，交由站长 review。
+
+---
+
+# 2026-11-30：立体旋转星图接入真实站点（本次交接）
+
+## 分支与交付状态
+
+- 项目：`F:\deepseek\test2\portfolio`。
+- 分支：`codex/2026-11-30`；本次基线：`760bd7d`。
+- 用户已明确允许本次真实组件替换超过「每个效果 80 行」，并要求直接接入网站。
+- 用户最新决定：交给 DeepSeek 检查后上传。因此本次仅保留本地提交，未合并 main、未 push、未部署。
+- 上方 11 月 27 日记录为历史记录，不是本次基线或验证结果。
+
+## 本次提交
+
+1. `e390ab0` — `feat: integrate spatial work constellations into the homepage`
+   - 替换首页已存在的 StarPlate，实现三组倾斜轨道、透视深度、作品星宿和缓慢自转；不展示作品预览图片。
+   - 滚动星图、点星位、前后按钮或方向键可选择作品；选中后停转，文字入口跳到现有作品分类页。
+   - 使用现有 `src/data/atlas.ts` 四条作品，日期明确显示为「素材记录」，星位注明艺术化编排，不冒充创作日期或真实天象。
+   - 新增 `star-plate.js`，挂入 Base 现有 frame；Astro 切页时清理监听和观察器。没有新增 rAF 或 pointermove。
+   - 保留小满入口至 About，并调用现有 dsFound('pin') 记账；其余彩蛋逻辑未修改。
+   - 尊重系统 prefers-reduced-motion，同时提供组件内静态模式开关；系统减少动态时不允许手动强制开启。
+   - 更新 UTC+08 日期与当日节气读数，首页读数保持同步。节气采用 2026 日期级表，非分钟级天文历算；其他年份显示「待更新」。
+2. `c4713a4` — `feat: share the spatial atlas across the full-page view`
+   - `/atlas/` 改为复用同一 StarPlate，删除旧页面重复绘制和交互实现，首页与完整页统一维护。
+   - 页面保留作品入口及艺术化星位说明。
+3. 本说明单独作为 docs 提交，提交号见 `git log -1`。
+
+## 本次自检
+
+- 最终生产构建通过：21 页（当前基线已含 atlas），命令如下。
+- 浏览器实际核对首页和 `/atlas/` 的 1440 与 390 宽度截图；这两个页面的横向溢出均为 0。
+- 首页自转的 transform 随时间变化；星图内部滚动可切换作品，检查时页面本身未被滚动劫持。
+- Home / 方向键、前后按钮、静态模式、作品链接实际操作通过。静态模式两次读取 transform 相同，选中光环 transitionDuration 为 0s。
+- 作品入口跳转 `/work/ui/` 正常；小满入口跳转 `/about/` 正常；返回首页后再次选择作品正常，DOM 中为 1 个组件、4 个作品节点。
+- 使用浏览器工具复核 audit.mjs 相同的九条路径，各在 1440 / 390 两种宽度检查横向溢出，18 项均为 0；当前采集到的 console error 为 0。另单独检查 `/atlas/`。
+- 本轮没有直接运行旧 CDP audit.mjs / shot.mjs，使用浏览器工具操作、读取 DOM 和截图目视检查；截图在会话工具结果内，未另存磁盘。
+- `git diff --check` 通过；与基线比较，public/、src/content/、src/data/、astro.config.mjs、package.json、pnpm-lock.yaml 均无变更；未增加依赖、未换配色、未改 README。
+- 动画帧只更新 transform / opacity；布局尺寸仅在 resize 时计算。沿用现有字体和颜色变量。
+
+## 请 DeepSeek 重点复核
+
+- 系统级 prefers-reduced-motion 的媒体查询事件分支已静态检查；本轮浏览器验证用了组件内静态开关，未实际切换操作系统设置。请补充系统 reduce / no-preference 测试。
+- 九路由检查为加载后 DOM 与错误采集，不替代全站长时间动效或性能审计；未重构全站既有循环和历史动效。
+- 请在真机复核局部原生滚动手感和较低性能设备帧率。
+- 星图日期来自现有素材记录。若以后补真实创作日期，请由内容维护者确认后更新 `src/data/atlas.ts`；本次没有改动内容数据。
+- 浏览器小满入口已验证跳转；彩蛋存储进度未单独断言。
+- 当前节气表只覆盖 2026，跨年后应维护或改用经核对的数据方案。
+
+## 本地检查方法
+
+```powershell
+cd F:\deepseek\test2\portfolio
+& 'C:\Program Files\Git\cmd\git.exe' status --short --branch
+& 'C:\Program Files\Git\cmd\git.exe' log --oneline 760bd7d..codex/2026-11-30
+& 'C:\Program Files\Git\cmd\git.exe' diff 760bd7d..codex/2026-11-30
+& 'F:\deepseek\test2\.tooling\node.exe' node_modules/astro/astro.js build
+& 'F:\deepseek\test2\.tooling\node.exe' node_modules/astro/astro.js preview --host 127.0.0.1 --port 4321
+```
+
+预览首页：`http://127.0.0.1:4321/`；完整星图：`http://127.0.0.1:4321/atlas/`。
+本次结束时静态 preview 已在 4321 运行，无需重复启动；它不是 dev server。
+请先检查本地分支，再由站长与 DeepSeek 决定合并和上传。
