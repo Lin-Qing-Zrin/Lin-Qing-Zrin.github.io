@@ -88,6 +88,7 @@ const {
 
     <script>
       import Lenis from 'lenis';
+      import { initStarPlates, updateStarPlates, destroyStarPlates } from '../components/star-plate.js';
 
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const isTouch = window.matchMedia('(hover: none)').matches;
@@ -135,6 +136,7 @@ const {
       let vel = 0;
 
       function frame() {
+        updateStarPlates(performance.now());
         if (cursorEl) {
           cx += (pointer.x - cx) * 0.15;
           cy += (pointer.y - cy) * 0.15;
@@ -967,6 +969,7 @@ const {
         if (booted) return;
         booted = true;
         initPreloader();
+        initStarPlates();
         initConsoleNote();
         initRawMode();
         initTickerNote();
@@ -1003,6 +1006,7 @@ const {
 
       // 页面切换前先把遮罩动画复位，让新页面重新播放
       document.addEventListener('astro:before-swap', () => {
+        destroyStarPlates();
         booted = false;
         document.documentElement.classList.remove('is-ready');
         window.clearInterval(fieldTimer);
