@@ -5,7 +5,7 @@ const { compact = false } = Astro.props as { compact?: boolean };
 
 <section class:list={['starplate', { 'is-compact': compact }]} data-starplate data-atlas data-works={JSON.stringify(atlasWorks)} aria-label="创作星图">
   <div class="sp-stage" data-stage>
-    <div class="sp-scroll" data-scroll data-lenis-prevent tabindex="0" role="region" aria-label="横向拖动旋转星图；方向键选择作品，Home 回到总览">
+    <div class="sp-scroll" data-scroll data-lenis-prevent tabindex="0" role="region" aria-label="任意方向拖动旋转星图；方向键选择作品，Home 回到总览">
       <div class="sp-runway" aria-hidden="true"></div>
     </div>
     <div class="sp-volume" data-volume aria-hidden="true">
@@ -17,7 +17,7 @@ const { compact = false } = Astro.props as { compact?: boolean };
       <a class="sp-pin" data-pin href="/about/" aria-label="小满 · 关于我"><i aria-hidden="true"></i>小满</a>
     </div>
     <button class="sp-spin mono" type="button" data-spin aria-pressed="false">Pause · 暂停自转</button>
-    <span class="sp-hint mono">DRAG TO ORBIT <span>横拖旋转 · 点星选作</span></span>
+    <span class="sp-hint mono">DRAG TO ORBIT <span>360° 拖动旋转 · 图外滑动页面</span></span>
   </div>
   <div class="sp-caption">
     <div class="sp-readout" aria-live="polite" aria-atomic="true">
@@ -41,7 +41,7 @@ const { compact = false } = Astro.props as { compact?: boolean };
 <style>
   .starplate { width:100%; color:var(--ink); position:relative; }
   .sp-stage { height:clamp(360px,42vw,610px); position:relative; overflow:hidden; isolation:isolate; }
-  .sp-scroll { position:absolute; inset:0; overflow:hidden; z-index:2; touch-action:pan-y; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .sp-scroll { position:absolute; inset:0; overflow:hidden; z-index:2; touch-action:pinch-zoom; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
   .sp-runway { height:100%; pointer-events:none; }
   .sp-volume { position:absolute; left:50%; top:48%; width:800px; height:800px; pointer-events:none; transform:translate(-50%,-50%) scale(.5); }
   .sp-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }
@@ -60,7 +60,7 @@ const { compact = false } = Astro.props as { compact?: boolean };
   .sp-spin { position:absolute; top:8px; left:0; z-index:4; border:0; background:none; color:var(--gray); font-size:9px; padding:10px; cursor:pointer; min-height:40px; }
   .sp-hint { position:absolute; bottom:8px; left:0; right:0; pointer-events:none; text-align:center; color:var(--gray); font-size:9px; letter-spacing:.12em; }
   .sp-hint span { display:block; margin-top:4px; letter-spacing:.03em; }
-  .sp-caption { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; min-height:92px; border-bottom:1px solid var(--line); }
+  .sp-caption { position:relative; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; min-height:92px; border-bottom:1px solid var(--line); }
   .sp-readout { min-width:0; display:grid; gap:7px; }
   .sp-readout>span { font-size:9px; color:var(--gray); letter-spacing:.08em; }
   .sp-readout>a { font-family:var(--font-serif); font-size:17px; text-decoration:none; color:var(--ink); }
@@ -88,7 +88,7 @@ const { compact = false } = Astro.props as { compact?: boolean };
   .starplate.is-compact .sp-center { display: none; }
   .starplate.is-compact .sp-caption { min-height: 0; padding: 8px 0 10px; border-bottom: 0; }
   .starplate.is-compact .sp-scroll { pointer-events:none; }
-  .sp-stage { touch-action:pan-y; user-select:none; cursor:grab; }
+  .sp-stage { touch-action:pinch-zoom; user-select:none; cursor:grab; }
   .starplate[data-dragging=true] .sp-stage,.starplate[data-dragging=true] .sp-node { cursor:grabbing; }
   .starplate[data-motion-mounted]:not([data-entered]) .sp-volume,
   .starplate[data-motion-mounted]:not([data-entered]) .sp-nodes { will-change:opacity; }

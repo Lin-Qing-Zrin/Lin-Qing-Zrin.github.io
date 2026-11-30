@@ -1,3 +1,4 @@
+import { createOrbit } from './star-orbit.js';
 // The existing Base.astro frame drives every instance; this module owns no rAF.
 const instances = new Map();
 const DEG = Math.PI / 180;
@@ -22,25 +23,26 @@ function mount(root) {
   const nodes = [...root.querySelectorAll('[data-star]')], indexes = [...root.querySelectorAll('[data-index]')];
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   const controller = new AbortController(), options = { signal: controller.signal };
-  let rotation = -8, target = -8, selected = -1, scale = .5, width = 400;
+  const orbit=createOrbit();
+  let selected = -1, scale = .5, width = 400;
   let paused = false, hover = false, visible = true, ready = false, last = 0, dirty = true;
   let reduced = media.matches, forced = false, day = '';
   let entrance = 0, entered = false, revealStarted = false;
-  let drag=null, momentum=0, direction=1, suppressClick=false;
-  const sensitivity=()=>180/Math.max(width,280);
+  let drag=null, suppressClick=false;
+  const sensitivity=()=>Math.PI*2/Math.max(width,280);
   function release(e){
     if(!drag||e.pointerId!==drag.id)return;
     const moved=drag.active; suppressClick=moved;
-    if(e.type!=='pointerup'||performance.now()-drag.time>100||reduced)momentum=0;
-    if(moved){hover=false;paused=false;if(Math.abs(momentum)>1)direction=Math.sign(momentum)}
-    drag=null;root.dataset.dragging='false';root.dataset.coasting=String(moved&&!reduced&&Math.abs(momentum)>5);
+    if(e.type!=='pointerup'||performance.now()-drag.time>100||reduced)orbit.stop();
+    if(moved){hover=false;paused=false}
+    drag=null;root.dataset.dragging='false';root.dataset.coasting=String(moved&&!reduced&&e.type==='pointerup');
     if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId);
     controls();
   }
   stage.addEventListener('pointerdown',e=>{
-    if(!e.isPrimary||e.button!==0||drag||e.target.closest('[data-spin]'))return;
-    suppressClick=false;momentum=0;
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,time:performance.now(),active:false};
+    if(!e.isPrimary||e.button!==0||drag||e.target.closest('[data-spin],[data-replay]'))return;
+    suppressClick=false;orbit.stop();
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,time:performance.now(),active:false};
   },options);
   window.addEventListener('pointerup',release,options);
   window.addEventListener('pointercancel',release,options);
@@ -52,14 +54,12 @@ function mount(root) {
     if(!drag||drag.id!==e.pointerId)return;
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y,now=performance.now();
     if(!drag.active){
-      if(Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)){drag=null;return}
-      if(Math.abs(dx)<7)return;
+      if(Math.hypot(dx,dy)<7)return;
       drag.active=true;stage.setPointerCapture(e.pointerId);finishEntrance();select(-1,true);paused=false;hover=false;
       root.dataset.dragging='true';root.dataset.coasting='false';
     }
-    const delta=(e.clientX-drag.last)*sensitivity(),elapsed=Math.max(8,now-drag.time)/1000;
-    momentum=momentum*.25+Math.max(-240,Math.min(240,delta/elapsed))*.75;
-    rotation+=delta;target=rotation;drag.last=e.clientX;drag.time=now;dirty=true;
+    orbit.drag((e.clientX-drag.lastX)*sensitivity(),(e.clientY-drag.lastY)*sensitivity(),(now-drag.time)/1000);
+    drag.lastX=e.clientX;drag.lastY=e.clientY;drag.time=now;dirty=true;
   }
   root.dataset.motionMounted = 'true';
   const revealLayers = [$('[data-volume]'),$('[data-nodes]')];
@@ -98,8 +98,7 @@ function mount(root) {
   function project([x,y,z]) {
     const unfold=1-Math.pow(1-entrance,3),fold=1-unfold;
     [x,y,z]=orient([x,y,z],fold*76,fold*-24);
-    const a=(rotation-fold*105)*DEG,xx=x*Math.cos(a)+z*Math.sin(a),zz=-x*Math.sin(a)+z*Math.cos(a);
-    const [X,Y,Z]=orient([xx,y,zz],-15,-18),k=920/(920-Z);
+    const [X,Y,Z]=orbit.apply([x,y,z]),k=920/(920-Z);
     return {x:X*k*(1+fold*.3),y:Y*k*(1+fold*.3)+fold*72,k,depth:Math.max(0,Math.min(1,(Z+330)/660))};
   }
   function render() {
@@ -132,8 +131,8 @@ function mount(root) {
     b.textContent=reduced?'Static · 减少动态':selected>=0?'Orbit · 回到自转':paused?'Play · 继续自转':'Pause · 暂停自转';
     b.setAttribute('aria-pressed',String(reduced||paused||selected>=0));
   }
-  function select(i,instant=false,sync=true) {
-    momentum=0;root.dataset.coasting="false";
+  function select(i,instant=false) {
+    orbit.stop();root.dataset.coasting="false";
     i=Math.max(-1,Math.min(works.length-1,i));
     if(i!==selected) {
       selected=i;root.dataset.selected=String(i);
@@ -144,11 +143,10 @@ function mount(root) {
       $('[data-work-link]').textContent=(work?work.title:'探索作品')+' ↗';
       $('[data-work-link]').href=work?work.href:'/work/';
       $('[data-record]').textContent=work?`素材记录 ${work.date} · 星位为艺术化编排`:'星形与空间位置为艺术化编排';
-      if(work){const desired=22-longitudes[i];target=desired+360*Math.round((rotation-desired)/360)}else target=rotation;
+      if(work)orbit.focus(positions[i],reduced||instant);else orbit.clear();
       controls();dirty=true;
     }
-    if(reduced||instant){rotation=target;render()}
-    if(sync)scroll.scrollTop=(i+1)*360;
+    if(reduced||instant){if(works[i])orbit.focus(positions[i],true);render()}
   }
   nodes.forEach((node,i)=>{
     node.addEventListener('click',e=>select(i,e.detail===0),options);
@@ -157,7 +155,6 @@ function mount(root) {
   });
   root.addEventListener('focusin',e=>{hover=e.target.matches(':focus-visible')},options);
   root.addEventListener('focusout',e=>{if(!root.contains(e.relatedTarget))hover=false},options);
-  scroll.addEventListener('scroll',()=>select(Math.round(scroll.scrollTop/360)-1,false,false),{...options,passive:true});
   scroll.addEventListener('keydown',e=>{
     if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
     const keys=['ArrowDown','ArrowRight','ArrowUp','ArrowLeft','Home','End'];if(!keys.includes(e.key))return;
@@ -166,13 +163,13 @@ function mount(root) {
   $('[data-prev]').addEventListener('click',e=>select(selected<=0?works.length-1:selected-1,e.detail===0),options);
   $('[data-next]').addEventListener('click',e=>select(selected>=works.length-1?0:selected+1,e.detail===0),options);
   $('[data-home]').addEventListener('click',e=>{paused=false;hover=false;select(-1,e.detail===0);controls()},options);
-  $('[data-spin]').addEventListener('click',()=>{if(selected>=0){paused=false;select(-1)}else paused=!paused;momentum=0;hover=false;controls()},options);
+  $('[data-spin]').addEventListener('click',()=>{if(selected>=0){paused=false;select(-1)}else paused=!paused;orbit.stop();hover=false;controls()},options);
   $('[data-pin]').addEventListener('click',()=>window.dsFound?.('pin'),options);
   // Explicit per-widget reduced motion control also supports previewing the static state.
   const motionButton=document.createElement('button');motionButton.type='button';motionButton.className='sp-motion';
   motionButton.style.cssText='background:none;border:0;color:inherit;font:inherit;cursor:pointer;min-height:28px';
   $('.sp-time').append(motionButton);
-  function motion(){reduced=media.matches||forced;if(reduced){momentum=0;finishEntrance()}root.dataset.reduced=String(reduced);motionButton.textContent=media.matches?'系统静态':forced?'Motion off · 动态关':'Motion on · 动态开';motionButton.disabled=media.matches;motionButton.setAttribute('aria-pressed',String(reduced));controls();rotation=target;dirty=true;render()}
+  function motion(){reduced=media.matches||forced;if(reduced){orbit.stop();finishEntrance()}root.dataset.reduced=String(reduced);motionButton.textContent=media.matches?'系统静态':forced?'Motion off · 动态关':'Motion on · 动态开';motionButton.disabled=media.matches;motionButton.setAttribute('aria-pressed',String(reduced));controls();dirty=true;render()}
   motionButton.addEventListener('click',()=>{forced=!forced;motion()},options);media.addEventListener('change',motion,options);
   function clock() {
     const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
@@ -185,7 +182,7 @@ function mount(root) {
     document.querySelectorAll('[data-deg]').forEach(e=>e.textContent=deg+(valid?'°':''));
     window.dispatchEvent(new CustomEvent('dial:today',{detail:{name,deg}}));
   }
-  function resize(){width=stage.clientWidth;scale=Math.min(width/810,stage.clientHeight/820,1);root.dataset.dense=String(scale<0.5);$('[data-volume]').style.transform=`translate(-50%,-50%) scale(${scale})`;$('.sp-runway').style.height=`calc(100% + ${works.length*360}px)`;dirty=true;render()}
+  function resize(){width=stage.clientWidth;scale=Math.min(width/810,stage.clientHeight/820,1);root.dataset.dense=String(scale<0.5);$('[data-volume]').style.transform=`translate(-50%,-50%) scale(${scale})`;dirty=true;render()}
   const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(stage);
   const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;last=0;dirty=true;if(e.intersectionRatio>=.32)revealStarted=true},{threshold:[0,.05,.32]});observer.observe(stage);
   const start=()=>{ready=true;root.dataset.ready='true';dirty=true};
@@ -198,16 +195,13 @@ function mount(root) {
     move,
     frame(now){
       if(!entered&&ready&&!document.hidden){const r=stage.getBoundingClientRect();if(r.top<innerHeight*.72&&r.bottom>0){revealStarted=true;visible=true}}
-      if(document.hidden||!visible||!ready){last=0;momentum=0;return}
+      if(document.hidden||!visible||!ready){last=0;orbit.stop();return}
       if(now-clockAt>1000){clock();clockAt=now}
       const dt=Math.min((now-(last||now-16))/1000,.045);last=now;
       if(!entered&&revealStarted){entrance=Math.min(1,entrance+dt/.68);dirty=true;if(entrance===1)finishEntrance()}
       const spinning=entered&&!drag&&selected<0&&!paused&&!hover&&!reduced;
-      if(spinning){
-        if(Math.abs(momentum)>5){momentum*=Math.exp(-dt*2.4);target+=dt*momentum;rotation=target;dirty=true}
-        else {momentum=0;target+=dt*5*direction;rotation=target;dirty=true;root.dataset.coasting='false'}
-      }
-      if(reduced)rotation=target;else if(Math.abs(target-rotation)>.025){rotation+=(target-rotation)*(1-Math.exp(-dt*9));dirty=true}else if(rotation!==target){rotation=target;dirty=true}
+      const movement=orbit.step(dt,spinning,reduced);
+      dirty=dirty||movement.changed;root.dataset.coasting=String(movement.coasting);
       if(dirty||spinning)render();
     },
     destroy(){controller.abort();resizeObserver.disconnect();observer.disconnect()}
