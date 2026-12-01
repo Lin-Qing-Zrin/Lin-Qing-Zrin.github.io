@@ -17,6 +17,7 @@ const { compact = false } = Astro.props as { compact?: boolean };
       <a class="sp-pin" data-pin href="/about/" aria-label="小满 · 关于我"><i aria-hidden="true"></i>小满</a>
     </div>
     <button class="sp-spin mono" type="button" data-spin aria-pressed="false">Pause · 暂停自转</button>
+    <button class="sp-replay mono" type="button" data-replay aria-label="重播星图入场">REPLAY · 重演</button>
     <span class="sp-hint mono">DRAG TO ORBIT <span>360° 拖动旋转 · 图外滑动页面</span></span>
   </div>
   <div class="sp-caption">
@@ -58,6 +59,7 @@ const { compact = false } = Astro.props as { compact?: boolean };
   .sp-pin { font-size:10px; color:var(--accent); text-decoration:none; gap:3px; align-content:center; }
   .sp-pin i { width:5px; height:5px; border-radius:50%; background:currentColor; box-shadow:0 0 10px currentColor; }
   .sp-spin { position:absolute; top:8px; left:0; z-index:4; border:0; background:none; color:var(--gray); font-size:9px; padding:10px; cursor:pointer; min-height:40px; }
+  .sp-replay { position:absolute; top:8px; right:0; z-index:4; padding:10px; min-height:40px; border:0; background:none; color:var(--gray); font-size:9px; cursor:pointer; }
   .sp-hint { position:absolute; bottom:8px; left:0; right:0; pointer-events:none; text-align:center; color:var(--gray); font-size:9px; letter-spacing:.12em; }
   .sp-hint span { display:block; margin-top:4px; letter-spacing:.03em; }
   .sp-caption { position:relative; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; min-height:92px; border-bottom:1px solid var(--line); }
