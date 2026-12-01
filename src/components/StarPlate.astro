@@ -81,7 +81,7 @@ const { compact = false } = Astro.props as { compact?: boolean };
   .starplate :global(.sp-term) { position:absolute; left:400px; top:400px; width:30px; margin:-7px -15px; text-align:center; font-family:var(--font-serif); font-size:11px; color:var(--gray); }
   /* 紧凑版（首页首屏）：一屏装得下、不抢页面滚轮、星星太挤时不写字 */
   .starplate.is-compact .sp-stage {
-    height: clamp(300px, 34vw, 460px);
+    height: clamp(290px, 27vw, 400px);
     background: radial-gradient(circle at 50% 46%, rgba(10, 10, 9, 0.94) 0%, rgba(10, 10, 9, 0.72) 42%, rgba(10, 10, 9, 0) 74%);
   }
   .starplate.is-compact .sp-line { filter: brightness(1.55); }

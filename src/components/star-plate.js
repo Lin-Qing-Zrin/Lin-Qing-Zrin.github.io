@@ -194,7 +194,7 @@ function mount(root) {
     document.querySelectorAll('[data-deg]').forEach(e=>e.textContent=deg+(valid?'°':''));
     window.dispatchEvent(new CustomEvent('dial:today',{detail:{name,deg}}));
   }
-  function resize(){width=stage.clientWidth;scale=Math.min(width/810,stage.clientHeight/820,1);root.dataset.dense=String(scale<0.5);$('[data-volume]').style.transform=`translate(-50%,-50%) scale(${scale})`;dirty=true;render()}
+  function resize(){width=stage.clientWidth;scale=Math.min(width/810,stage.clientHeight/820,1);root.dataset.dense=String(scale<0.44);$('[data-volume]').style.transform=`translate(-50%,-50%) scale(${scale})`;dirty=true;render()}
   const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(stage);
   const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;last=0;dirty=true;},{threshold:[0,.05,.32]});observer.observe(stage);
   const start=()=>{ready=true;root.dataset.ready='true';dirty=true};

@@ -18,7 +18,8 @@ import { practice } from '../data/practice';
         <h1 class="hero__wordmark" aria-label="Tupo_Xiaoman" data-reveal>
           <span>Tupo_</span><span>Xiaoman</span>
         </h1>
-        <p class="hero__signature" data-reveal>小满</p>
+        <div class="hero__copy">
+          <p class="hero__signature" data-reveal>小满</p>
 
         <p class="hero__motto" data-reveal style="--d:1">
           何须多虑盈亏事，终归小满胜完全
@@ -31,7 +32,8 @@ import { practice } from '../data/practice';
             >短片、游戏场景、特效 —— 一个人写、一个人搭、一个人剪，AI 只在我需要它的时候上场。苏州，数字媒体技术专业在读。</span
           >
         </p>
-        <a class="hero__descend mono" href="#creative-atlas">SCROLL TO EXPLORE <span>向下，循星而行 ↓</span></a>
+          <a class="hero__descend mono" href="#creative-atlas">SCROLL TO EXPLORE <span>向下，循星而行 ↓</span></a>
+        </div>
       </div>
 
       <div class="hero__globe" id="creative-atlas">
@@ -161,18 +163,24 @@ import { practice } from '../data/practice';
 
   <style>
     .hero--instrument { align-items:center; }
-    .hero__grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 48px; padding-block:24px; }
+    .hero__grid { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,0.95fr); gap:0 56px; padding-block:24px; align-items:start; }
+    .hero__copy { display:flex; flex-direction:column; align-items:flex-start; gap:24px; grid-column:1; grid-row:3; padding-top:8px; }
+    .hero__copy > * { margin:0; }
     .hero__intro { display:contents; }
-    .hero__top,.hero__wordmark { grid-column:1 / -1; }
+    .hero__top { grid-column:1 / -1; grid-row:1; }
+    .hero__wordmark { grid-column:1 / -1; grid-row:2; }
     .hero__signature,.hero__motto,.hero__lede-s,.hero__descend { grid-column:1; }
-    .hero__wordmark { margin:0; font-family:var(--font-black); font-weight:400; font-size:clamp(64px,10.7vw,172px); line-height:.94; letter-spacing:-.065em; white-space:nowrap; color:var(--ink); }
+    .hero__wordmark { margin:0; font-family:var(--font-black); font-weight:400; font-size:clamp(64px,9.8vw,160px); line-height:.94; letter-spacing:-.065em; white-space:nowrap; color:var(--ink); }
     .hero__signature { margin:20px 0 28px; font-family:var(--font-serif); font-size:clamp(22px,2.2vw,32px); letter-spacing:.35em; }
     .hero__motto { margin-top:0; }
     .hero__lede-s { max-width:42ch; width:100%; font-size:14px; }
-    .hero__globe { position:relative; grid-column:2; grid-row:3 / span 4; width:100%; max-width:none; aspect-ratio:auto; scroll-margin-top:100px; }
+    .hero__globe { position:relative; grid-column:2; grid-row:3; width:100%; max-width:none; aspect-ratio:auto; scroll-margin-top:100px; }
     .hero__descend { display:flex; gap:20px; width:fit-content; margin-top:40px; color:var(--gray); font-size:9px; text-decoration:none; }
     .hero__descend span { letter-spacing:.1em; }
-    @media(max-width:999px) {
+    @media(min-width:1000px) {
+      .hero--instrument { padding-block:56px 24px; gap:36px; }
+      .hero__descend { margin-top:8px; }
+    }    @media(max-width:999px) {
       .hero--instrument { padding-top:96px; }
       .hero__grid { display:block; padding:0; }
       .hero__intro { min-height:calc(100svh - 76px); display:flex; flex-direction:column; align-items:flex-start; justify-content:center; padding-bottom:64px; box-sizing:border-box; }
