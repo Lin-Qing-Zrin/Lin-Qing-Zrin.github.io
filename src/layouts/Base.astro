@@ -100,6 +100,7 @@ const {
       const pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2, moved: false };
       let cursorEl: HTMLElement | null = null;
       let previewEl: HTMLElement | null = null;
+      let updatePracticePeek = () => {};
 
       let cx = pointer.x;
       let cy = pointer.y;
@@ -138,6 +139,7 @@ const {
 
       function frame() {
         updateStarPlates(performance.now());
+        updatePracticePeek();
         if (cursorEl) {
           cx += (pointer.x - cx) * 0.15;
           cy += (pointer.y - cy) * 0.15;
@@ -533,6 +535,49 @@ const {
       /* ------------------------------------------------------------
          作品行 → 光标跟随预览
          ------------------------------------------------------------ */
+      // 同一帧读取指针与滚动后的行位置；重新进入先定位，再显示。
+      function initPracticePeek() {
+        const list = document.querySelector<HTMLElement>('[data-prac]');
+        const peek = document.querySelector<HTMLElement>('[data-prac-peek]');
+        const strip = document.querySelector<HTMLElement>('[data-peek-strip]');
+        const rows = Array.from(list?.querySelectorAll<HTMLElement>('.prac__row') || []);
+        updatePracticePeek = () => {};
+        if (!list || !peek || !strip || !rows.length) return;
+        const motion = matchMedia('(prefers-reduced-motion: reduce)');
+        const touch = matchMedia('(hover: none)');
+        let shown = false, current = 0, previousTime = 0;
+        updatePracticePeek = () => {
+          const bounds = list.getBoundingClientRect();
+          const inside = pointer.moved && !motion.matches && !touch.matches &&
+            pointer.x >= bounds.left && pointer.x <= bounds.right &&
+            pointer.y >= bounds.top && pointer.y <= bounds.bottom &&
+            document.elementFromPoint(pointer.x, pointer.y)?.closest('[data-prac]') === list;
+          if (!inside) {
+            if (shown) peek.classList.remove('is-on');
+            shown = false; previousTime = 0; return;
+          }
+          const centers = rows.map(row => { const r = row.getBoundingClientRect(); return r.top + r.height / 2; });
+          let target = centers.length - 1;
+          if (pointer.y <= centers[0]) target = 0;
+          else for (let i = 0; i < centers.length - 1; i++) {
+            if (pointer.y <= centers[i + 1]) {
+              target = i + (pointer.y - centers[i]) / Math.max(1, centers[i + 1] - centers[i]); break;
+            }
+          }
+          const now = performance.now(), dt = Math.min((now - (previousTime || now)) / 1000, .05);
+          current = shown ? current + (target - current) * (1 - Math.exp(-dt * 18)) : target;
+          previousTime = now;
+          const w = peek.offsetWidth, h = peek.offsetHeight;
+          const x = Math.max(10, Math.min(innerWidth - w - 10, pointer.x - w / 2));
+          const y = Math.max(10, Math.min(innerHeight - h - 10, pointer.y - h / 2));
+          peek.style.setProperty('--px', x.toFixed(2) + 'px');
+          peek.style.setProperty('--py', y.toFixed(2) + 'px');
+          strip.style.transform = 'translate3d(0, ' + (-current * h).toFixed(2) + 'px, 0)';
+          if (!shown) peek.classList.add('is-on');
+          shown = true;
+        };
+      }
+
       function initPreview() {
         previewEl = document.querySelector<HTMLElement>('.preview');
         if (!previewEl || isTouch || reduceMotion) {
@@ -989,6 +1034,7 @@ const {
         initVeil();
         initRouteTransition();
         initPreview();
+        initPracticePeek();
         initCursor();
         initGate();
         initTypewriter();
@@ -1008,6 +1054,7 @@ const {
       // 页面切换前先把遮罩动画复位，让新页面重新播放
       document.addEventListener('astro:before-swap', () => {
         destroyStarPlates();
+        updatePracticePeek = () => {};
         booted = false;
         document.documentElement.classList.remove('is-ready');
         window.clearInterval(fieldTimer);
