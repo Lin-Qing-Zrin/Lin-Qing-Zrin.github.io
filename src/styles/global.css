@@ -2299,18 +2299,14 @@ html.is-locked {
   pointer-events: none;
   opacity: 0;
   transform: translate3d(var(--px, 0px), var(--py, 0px), 0);
-  scale: 0.86;
-  filter: blur(3px);
   transform-origin: 50% 50%;
-  transition: opacity 0.3s var(--ease), scale 0.46s var(--ease), filter 0.46s var(--ease);
+  transition: opacity 0.16s var(--ease);
   background: #0c0c0b;
   outline: 1px solid rgba(236, 233, 227, 0.14);
-  will-change: transform, scale;
+  will-change: transform, opacity;
 }
 .prac-peek.is-on {
   opacity: 1;
-  scale: 1;
-  filter: blur(0);
 }
 .prac-peek__strip {
   display: flex;
@@ -2330,7 +2326,7 @@ html.is-locked {
   max-height: 100%;
   object-fit: contain;
 }
-@media (hover: none) {
+@media (hover: none), (prefers-reduced-motion: reduce) {
   .prac-peek {
     display: none;
   }
