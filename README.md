@@ -108,7 +108,7 @@ git push -u origin main
 - [x] `src/pages/index.astro` — H1 名字、两段自我介绍、eyebrow
 - [x] `src/pages/about.astro` — 学校 / 专业 / 城市（苏州健雄职业技术学院 · Digital Media Technology · 苏州）
 - [x] `src/pages/contact.astro` + `src/components/Footer.astro` — 邮箱 Linqingzhu0420@gmail.com、抖音 39490590044、GitHub Lin-Qing-Zrin
-- [x] `astro.config.mjs` — `site: https://lin-qing-zrin.github.io`（仓库名必须是 `Lin-Qing-Zrin.github.io`）
+- [x] `astro.config.mjs` — `site: https://tupo-xiaoman.github.io`（仓库名必须是 `Tupo-Xiaoman.github.io`）
 - [x] `public/images/og.png` — 分享卡片图（已用中文名重做）
 - [x] 配色 — 暗场 `--bg #0c0c0c` + 一个强调色 `--accent #d7ff3f`（荧光黄绿），红点 `--pin #ff3b1f`
 - [ ] `src/components/Globe.astro` — 想把红点换到别的城市，改第 5 行的 `pin = { lon, lat }`

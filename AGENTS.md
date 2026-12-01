@@ -8,7 +8,7 @@
 
 ## 1. 技术栈与运行
 
-- Astro 5（`astro.config.mjs`，静态输出），部署到 GitHub Pages：<https://lin-qing-zrin.github.io>
+- Astro 5（`astro.config.mjs`，静态输出），部署到 GitHub Pages：<https://tupo-xiaoman.github.io>
 - 依赖只有 `astro` 和 `lenis`。**不要引新依赖**（GSAP / three / tailwind 一律不加）
 - 字体走 Google Fonts：`Inter Tight` + `Inter` + `JetBrains Mono` + `Noto Sans SC` + `Noto Serif SC`(900) + `Archivo Black`
 - `astro.config.mjs` 里 `build.inlineStylesheets: 'always'` —— **别改回 auto**：GitHub Pages 换哈希时会有几十秒「HTML 还在、CSS 404」的裸页窗口
