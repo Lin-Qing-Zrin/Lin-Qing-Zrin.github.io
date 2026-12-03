@@ -16,7 +16,7 @@ import { practice } from '../data/practice';
         </div>
 
         <h1 class="hero__wordmark" aria-label="Tupo_Xiaoman" data-reveal>
-          <span>Tupo_</span><span>Xiaoman</span>
+          {['Tupo_', 'Xiaoman'].map(word => <span aria-hidden="true">{[...word].map(letter => <span class="hero__glyph" data-hero-glyph>{letter}</span>)}</span>)}
         </h1>
         <div class="hero__copy">
           <p class="hero__signature" data-reveal>小满</p>
@@ -171,6 +171,9 @@ import { practice } from '../data/practice';
     .hero__wordmark { grid-column:1 / -1; grid-row:2; }
     .hero__signature,.hero__motto,.hero__lede-s,.hero__descend { grid-column:1; }
     .hero__wordmark { margin:0; font-family:var(--font-black); font-weight:400; font-size:clamp(64px,9.8vw,160px); line-height:.94; letter-spacing:-.065em; white-space:nowrap; color:var(--ink); }
+    .hero__wordmark>span { position:relative; }
+    .hero__glyph { display:inline-block; transition:transform 240ms var(--ease); transform-origin:50% 80%; }
+    @media(prefers-reduced-motion:reduce),(hover:none) { .hero__glyph { transform:none !important; transition:none; } }
     .hero__signature { margin:20px 0 28px; font-family:var(--font-serif); font-size:clamp(22px,2.2vw,32px); letter-spacing:.35em; }
     .hero__motto { margin-top:0; }
     .hero__lede-s { max-width:42ch; width:100%; font-size:14px; }
@@ -224,7 +227,7 @@ import { practice } from '../data/practice';
       font-size: 10px;
       letter-spacing: 0.14em;
       color: var(--gray);
-      transition: color 0.35s var(--ease);
+      transition: transform 0.22s var(--ease), color 0.35s var(--ease);
     }
     .prac__en {
       flex: none;
@@ -233,7 +236,7 @@ import { practice } from '../data/practice';
       line-height: 1;
       letter-spacing: -0.02em;
       color: var(--ink);
-      transition: transform 0.5s var(--ease), color 0.35s var(--ease);
+      transition: transform 0.22s var(--ease), color 0.35s var(--ease);
     }
     .prac__cn {
       flex: none;
@@ -255,12 +258,12 @@ import { practice } from '../data/practice';
       flex: none;
       font-size: 13px;
       color: var(--gray);
-      transition: color 0.35s var(--ease), transform 0.45s var(--ease);
+      transition: color 0.35s var(--ease), transform 0.22s var(--ease);
     }
     @media (hover: hover) {
       /* 悬停时该行标题退成灰（和参考站一样：让位给浮出的预览卡） */
       .prac__row a:hover .prac__en {
-        transform: translateX(6px);
+        transform: translate(3px, -2px);
         color: var(--gray);
       }
       .prac__row a:hover .prac__no,
@@ -274,6 +277,10 @@ import { practice } from '../data/practice';
       .prac__row a:hover .prac__note {
         color: var(--ink-2);
       }
+      .prac__row a:hover .prac__cn { transform:translateY(-1px); }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      .prac__en,.prac__cn,.prac__arrow { transform:none !important; transition:none; }
     }
     .pipe {
       list-style: none;

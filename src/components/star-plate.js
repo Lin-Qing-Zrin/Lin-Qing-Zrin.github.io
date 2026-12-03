@@ -2,6 +2,7 @@ import { createOrbit } from './star-orbit.js';
 // The existing Base.astro frame drives every instance; this module owns no rAF.
 const instances = new Map();
 const DEG = Math.PI / 180;
+const rings = [[304,66,-18,.78],[276,-34,52,.5],[320,24,-63,.48]];
 const names = '春分 清明 谷雨 立夏 小满 芒种 夏至 小暑 大暑 立秋 处暑 白露 秋分 寒露 霜降 立冬 小雪 大雪 冬至 小寒 大寒 立春 雨水 惊蛰'.split(' ');
 // UTC+08 date-level 2026 calendar, also used by the reviewed prototype.
 const dates2026 = [[105,19],[120,20],[204,21],[218,22],[305,23],[320,0],[405,1],[420,2],[505,3],[521,4],[605,5],[621,6],[707,7],[723,8],[807,9],[823,10],[907,11],[923,12],[1008,13],[1023,14],[1107,15],[1122,16],[1207,17],[1222,18]];
@@ -14,6 +15,11 @@ function orient([x, y, z], tilt, turn) {
   const a = tilt * DEG, b = turn * DEG;
   const yy = y * Math.cos(a) - z * Math.sin(a), zz = y * Math.sin(a) + z * Math.cos(a);
   return [x * Math.cos(b) - yy * Math.sin(b), x * Math.sin(b) + yy * Math.cos(b), zz];
+}
+const ringAxes=rings.map(([,tilt,turn])=>orient([0,0,1],tilt,turn));
+function revolve([x,y,z],[a,b,c],[cos,sin]) {
+  const dot=(x*a+y*b+z*c)*(1-cos);
+  return [x*cos+(b*z-c*y)*sin+a*dot,y*cos+(c*x-a*z)*sin+b*dot,z*cos+(a*y-b*x)*sin+c*dot];
 }
 
 function mount(root) {
@@ -28,6 +34,8 @@ function mount(root) {
   let paused = false, hover = false, visible = true, ready = false, last = 0, dirty = true;
   let reduced = media.matches, forced = false, day = '';
   let entrance = 0, entered = false, revealStarted = false;
+  let mechanism=0;
+  let ringPhases=[[1,0],[1,0],[1,0]];
   let drag=null, suppressClick=false;
   const sensitivity=()=>Math.PI*2/Math.max(width,280);
   function release(e){
@@ -41,7 +49,12 @@ function mount(root) {
   }
   stage.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0||drag||e.target.closest('[data-spin],[data-replay]'))return;
-    suppressClick=false;orbit.stop();
+    suppressClick=false;
+    if(e.pointerType==='touch'){
+      const r=scroll.getBoundingClientRect(),radius=Math.min(r.width,r.height)/2;
+      if(Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)>radius)return;
+    }
+    orbit.stop();
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,time:performance.now(),active:false};
   },options);
   window.addEventListener('pointerup',release,options);
@@ -74,11 +87,25 @@ function mount(root) {
   const element = (cls, parent) => {
     const e = document.createElement('div'); e.className = cls; $(parent).append(e); return e;
   };
-  const line = (a,b,weight,owner=-1,layer=0) => lines.push({a,b,weight,owner,layer,e:element('sp-line','[data-lines]')});
+  const line = (a,b,weight,owner=-1,layer=0,gauge=1) => {
+    const e=element('sp-line','[data-lines]');e.dataset.ring=String(layer);
+    lines.push({a,b,weight,owner,layer,gauge,e});
+  };
   const point = (p,size,owner=-1) => stars.push({p,size,owner,e:element('sp-dot','[data-stars]')});
-  for (const [layer,[r,tilt,turn,weight]] of [[304,66,-18,.78],[276,-34,52,.5],[320,24,-63,.48]].entries()) {
-    const pts = Array.from({length:73}, (_,i) => orient([Math.cos(i*Math.PI/36)*r,Math.sin(i*Math.PI/36)*r,0],tilt,turn));
-    for (let i=0;i<72;i++) line(pts[i],pts[i+1],weight,-1,layer);
+  for (const [layer,[r,tilt,turn,weight]] of rings.entries()) {
+    const at=(a,radius=r)=>orient([Math.cos(a)*radius,Math.sin(a)*radius,0],tilt,turn);
+    for(let i=0;i<72;i++){
+      const a=i*Math.PI/36,b=(i+1)*Math.PI/36,band=(i+layer*11)%36<4;
+      line(at(a),at(b),band?weight*1.3:weight,-1,layer,band?2.2:1);
+      // 短段外缘与长短刻度，避免每一层都变成同样粗细的完整光圈。
+      if((i+layer*7)%18<6)line(at(a,r+7),at(b,r+7),.28,-1,layer,.65);
+      if(layer>0&&i%3===0)line(at(a,r-(i%12===0?13:5)),at(a,r-1),.45,-1,layer,i%12===0?1.1:.65);
+    }
+    for(let i=0;i<4;i++){
+      const a=i*Math.PI/2+layer*Math.PI/6;
+      line(at(a,r-9),at(a,r+10),.8,-1,layer,1.4);
+      for(const radius of [r-9,r+10])line(at(a-.015,radius),at(a+.015,radius),.8,-1,layer,1.2);
+    }
   }
   for (let i=0;i<96;i++) {
     const a=i*Math.PI/48, r=i%4===0?294:299;
@@ -97,6 +124,7 @@ function mount(root) {
 
   function progress(layer){const delay=[0,.16,.3,.05,.4][layer];return Math.max(0,Math.min(1,(entrance-delay)/(1-delay)))}
   function project(p,layer=4) {
+    if(layer===1||layer===2)p=revolve(p,ringAxes[layer],ringPhases[layer]);
     const u=progress(layer),fold=Math.pow(1-u,3);
     let [x,y,z]=p;
     if(layer<3){
@@ -109,10 +137,11 @@ function mount(root) {
     return {x:X*k,y:Y*k,k,alpha:Math.min(1,u*5),depth:Math.max(0,Math.min(1,(Z+330)/660))};
   }
   function render() {
+    ringPhases=[0,1,-.72].map(rate=>[Math.cos(mechanism*rate),Math.sin(mechanism*rate)]);
     revealLayers.forEach(e=>e.style.opacity='1');
     for(const l of lines) {
       const a=project(l.a,l.layer),b=project(l.b,l.layer),dx=b.x-a.x,dy=b.y-a.y,depth=(a.depth+b.depth)/2,active=l.owner===selected&&selected>=0;
-      l.e.style.transform=`translate(${a.x}px,${a.y}px) rotate(${Math.atan2(dy,dx)}rad) scale(${Math.hypot(dx,dy)},${active?1.25:.65+depth*.65})`;
+      l.e.style.transform=`translate(${a.x}px,${a.y}px) rotate(${Math.atan2(dy,dx)}rad) scale(${Math.hypot(dx,dy)},${l.gauge*(active?1.25:.65+depth*.65)})`;
       l.e.style.opacity=String(a.alpha*(.15+.85*depth)*l.weight*(l.owner<0?1:active?1.6:.7));
     }
     for(const s of stars) {
@@ -174,6 +203,7 @@ function mount(root) {
   $('[data-spin]').addEventListener('click',()=>{if(selected>=0){paused=false;select(-1)}else paused=!paused;orbit.stop();hover=false;controls()},options);
   $('[data-replay]').addEventListener('click',()=>{
     if(reduced)return;select(-1);orbit.reset();paused=false;hover=false;entrance=0;entered=false;revealStarted=true;
+    mechanism=0;
     delete root.dataset.entered;last=0;dirty=true;render();
   },options);
   $('[data-pin]').addEventListener('click',()=>window.dsFound?.('pin'),options);
@@ -212,6 +242,7 @@ function mount(root) {
       const dt=Math.min((now-(last||now-16))/1000,.045);last=now;
       if(!entered&&revealStarted){entrance=Math.min(1,entrance+dt/1.6);dirty=true;if(entrance===1)finishEntrance()}
       const spinning=entered&&!drag&&selected<0&&!paused&&!hover&&!reduced;
+      if(spinning)mechanism+=dt*.06;
       const movement=orbit.step(dt,spinning,reduced);
       dirty=dirty||movement.changed;root.dataset.coasting=String(movement.coasting);
       if(dirty||spinning)render();

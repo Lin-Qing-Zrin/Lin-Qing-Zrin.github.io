@@ -1165,7 +1165,7 @@ html.is-ready .line-mask > span {
   }
 }
 
-/* 背景数据场：等宽乱码，只做极低频扰动 */
+/* 首屏背景与内容层级；背景绘制由 Field 组件管理 */
 .hero--instrument {
   position: relative;
   isolation: isolate;
@@ -1176,65 +1176,6 @@ html.is-ready .line-mask > span {
   position: relative;
   z-index: 1;
 }
-.field {
-  position: absolute;
-  inset: -4% -3% 0;
-  z-index: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0 1.4vw;
-  overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  line-height: 1.5;
-  letter-spacing: 0.06em;
-  color: #ece9e3;
-  opacity: 0.12;
-  pointer-events: none;
-  mask-image: radial-gradient(72% 62% at 58% 40%, #000 10%, transparent 76%);
-  -webkit-mask-image: radial-gradient(72% 62% at 58% 40%, #000 10%, transparent 76%);
-  will-change: translate;
-}
-.field span {
-  display: block;
-  white-space: pre;
-  overflow: hidden;
-}
-/* 数据场流动：每列一条无限滚动的轨道，两半内容首尾相接 */
-.field__col {
-  height: 100%;
-}
-.field__rail {
-  animation: field-flow var(--dur, 36s) linear infinite;
-  animation-direction: var(--dir, normal);
-  animation-delay: var(--delay, 0s);
-  will-change: transform;
-}
-@keyframes field-flow {
-  to {
-    transform: translate3d(0, -50%, 0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .field__rail {
-    animation: none;
-  }
-}
-@media (max-width: 860px) {
-  .field {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    opacity: 0.06;
-    mask-image: linear-gradient(to bottom, #000 0%, transparent 44%);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 44%);
-  }
-}
-@media (max-width: 700px) {
-  /* 手机首屏文字贴着顶部，再压一层乱码就糊了：直接关掉 */
-  .field {
-    display: none;
-  }
-}
-
 /* 幽灵大字：贴在标题后面，随滚动轻微位移 */
 .page-head {
   position: relative;
