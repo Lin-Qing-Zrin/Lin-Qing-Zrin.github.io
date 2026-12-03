@@ -405,14 +405,17 @@ const {
         const field = document.querySelector<HTMLElement>('[data-field]');
         if (!field) return;
         const rotors = [...field.querySelectorAll<SVGElement>('[data-field-rotor]')];
-        const leaves = [...field.querySelectorAll<HTMLElement>('[data-field-leaf]')];
+        const streams = [...field.querySelectorAll<HTMLElement>('[data-field-stream]')];
         const date = field.querySelector<HTMLTimeElement>('[data-field-date]');
         const term = field.querySelector<HTMLElement>('[data-field-term]');
         const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
         let angle = 0, previous = 0, nextReadout = 0;
+        let flow = 0;
+        let speed = .8, scrollAt: number | null = null;
+        const preloader = document.querySelector<HTMLElement>('[data-preloader]');
         let paintedAngle: number | null = null;
         updateField = () => {
-          if (document.hidden) return;
+          if (document.hidden) { previous = 0; scrollAt = null; speed = .8; return; }
           const now = performance.now();
           if (now >= nextReadout) {
             const day = new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Shanghai', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date());
@@ -421,19 +424,23 @@ const {
             nextReadout = now + 60000;
           }
           const rect = field.getBoundingClientRect();
-          if (rect.bottom <= 0 || rect.top >= innerHeight) { previous = 0; return; }
-          const target = motion.matches ? 0 : Math.max(0, -rect.top) * .085;
+          if (rect.bottom <= 0 || rect.top >= innerHeight || (!motion.matches && preloader && !preloader.classList.contains('is-done') && getComputedStyle(preloader).display !== 'none')) { previous = 0; scrollAt = null; speed = .8; return; }
           const dt = Math.min(64, previous ? now - previous : 16);
-          angle += (target - angle) * (1 - Math.exp(-dt / 95));
-          if (motion.matches || Math.abs(target - angle) < .002) angle = target;
+          const travel = scrollAt === null ? 0 : Math.abs(rect.top - scrollAt);
+          const targetSpeed = .8 + Math.min(3.2, travel / dt * 2.4);
+          speed += (targetSpeed - speed) * (1 - Math.exp(-dt / 240));
+          if (motion.matches) { speed = .8; angle = 0; } else angle += speed * dt / 1000;
+          scrollAt = rect.top;
+          if (!motion.matches) flow += dt / 1000;
+          streams.forEach(el => {
+            const shift = motion.matches ? 0 : (flow * Number(el.dataset.speed) + Number(el.dataset.offset)) % 720 - 720;
+            const transform = `translate3d(0,${shift.toFixed(3)}px,0)`;
+            if (el.style.transform !== transform) el.style.transform = transform;
+          });
           previous = now;
           if (angle === paintedAngle) return;
           paintedAngle = angle;
           rotors.forEach(el => { el.style.transform = `rotate(${(angle * Number(el.dataset.fieldRotor)).toFixed(3)}deg)`; });
-          leaves.forEach((el, i) => {
-            const shift = motion.matches ? 0 : angle * (i + 1) * -.16;
-            el.style.transform = `translate3d(0,${shift.toFixed(2)}px,0) rotateY(-18deg) skewY(-7deg)`;
-          });
         };
         updateField();
       }

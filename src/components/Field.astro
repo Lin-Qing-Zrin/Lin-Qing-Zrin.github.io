@@ -1,13 +1,22 @@
 ---
 const branches = [...'子丑寅卯辰巳午未申酉戌亥'];
-const leaves = [['OBSERVE', '观象', '循星而行'], ['TIME', '授时', '四时有序'], ['CREATE', '小满', '创作留痕']];
+const stems = [...'甲乙丙丁戊己庚辛壬癸'];
+const terms = '立春 雨水 惊蛰 春分 清明 谷雨 立夏 小满 芒种 夏至 小暑 大暑 立秋 处暑 白露 秋分 寒露 霜降 立冬 小雪 大雪 冬至 小寒 大寒'.split(' ');
+const streams = [7,10,6,9,8].map((speed, column) => ({ speed, offset: column * 137,
+  words: Array.from({length:24}, (_, i) => {
+    const n=i+column*5;
+    return [stems[n%10], branches[n%12], '', terms[n%24], String(n%60).padStart(2,'0'), ''][i%6];
+  })
+}));
 ---
 
 <div class="field" data-field aria-hidden="true">
   <div class="field__manuscript">
-    {leaves.map(([en, cn, note], i) => (
-      <div class="field__leaf" data-field-leaf style={`--leaf:${i}`}>
-        <small>{en} / 0{i + 1}</small><b>{cn}</b><span>{note}</span><i />
+    {streams.map(({speed, offset, words}, i) => (
+      <div class="field__leaf" style={`--leaf:${i}`}>
+        <div class="field__stream" data-field-stream data-speed={speed} data-offset={offset} style={`transform:translate3d(0,${offset-720}px,0)`}>
+          {[0,1].map(() => <div class="field__run">{words.map(word => <span class:list={{'is-number':/^\d/.test(word)}}>{word}</span>)}</div>)}
+        </div>
       </div>
     ))}
   </div>
@@ -31,14 +40,13 @@ const leaves = [['OBSERVE', '观象', '循星而行'], ['TIME', '授时', '四�
 
 <style>
   .field { position:absolute; inset:0; z-index:0; overflow:hidden; pointer-events:none; color:var(--ink); mask-image:linear-gradient(#000 65%,transparent 100%); }
-  .field__manuscript { position:absolute; top:7%; left:38%; width:48%; height:70%; perspective:900px; }
-  .field__leaf { position:absolute; top:calc(var(--leaf) * 48px); left:calc(var(--leaf) * 30%); width:110px; height:75%; border-top:0; opacity:.12; transform:rotateY(-18deg) skewY(-7deg); }
-  .field__leaf:nth-child(2) { opacity:.085; }
-  .field__leaf:nth-child(3) { opacity:.055; }
-  .field__leaf small { display:block; padding:12px; font:8px var(--font-mono); letter-spacing:.16em; }
-  .field__leaf b { display:block; writing-mode:vertical-rl; margin:20px 26px; font:900 42px var(--font-serif); letter-spacing:.2em; }
-  .field__leaf span { display:block; writing-mode:vertical-rl; margin:32px 34px; font:11px var(--font-serif); letter-spacing:.55em; }
-  .field__leaf i { position:absolute; left:0; top:58%; width:2px; height:20px; background:var(--accent); }
+  .field__manuscript { position:absolute; top:10%; left:38%; width:17%; height:74%; perspective:900px; }
+  .field__leaf { position:absolute; top:0; left:calc(var(--leaf) * 20%); width:36px; height:min(100%,700px); overflow:hidden; opacity:.12; transform:rotateY(-18deg) skewY(-7deg); mask-image:linear-gradient(transparent,#000 18%,#000 75%,transparent); }
+  .field__leaf:nth-child(2n) { opacity:.085; }
+  .field__leaf:nth-child(3) { opacity:.06; }
+  .field__run { height:720px; }
+  .field__run span { display:flex; align-items:center; justify-content:center; height:30px; font:500 15px var(--font-serif); letter-spacing:.15em; }
+  .field__run .is-number { font:10px var(--font-mono); letter-spacing:.2em; opacity:.7; }
   .field__dial { position:absolute; width:1100px; height:1100px; top:50%; left:-440px; transform:rotateX(28deg) rotateZ(-16deg); opacity:.085; }
   .field__dial svg { width:100%; height:100%; overflow:visible; }
   .field__rotor { transform-box:view-box; transform-origin:0px 0px; }
@@ -50,13 +58,12 @@ const leaves = [['OBSERVE', '观象', '循星而行'], ['TIME', '授时', '四�
   .field__record { position:absolute; top:15%; left:25%; display:flex; gap:18px; writing-mode:vertical-rl; font:8px var(--font-mono); letter-spacing:.18em; opacity:.16; }
   @media(max-width:999px) {
     .field { height:100svh; mask-image:linear-gradient(#000 72%,transparent); }
-    .field__manuscript { top:12%; left:63%; width:70%; height:80%; }
-    .field__leaf { opacity:.08; }
+    .field__manuscript { top:14%; left:78%; width:16%; height:62%; }
+    .field__leaf { left:calc(var(--leaf) * 30%); opacity:.09; }
     .field__leaf:nth-child(n+2),.field__record { display:none; }
-    .field__leaf b { font-size:32px; }
     .field__dial { width:900px; height:900px; left:-580px; top:48%; opacity:.075; }
   }
   @media(prefers-reduced-motion:reduce) {
-    .field__leaf,.field__rotor { transform:none !important; }
+    .field__stream,.field__rotor { transform:none !important; }
   }
 </style>
