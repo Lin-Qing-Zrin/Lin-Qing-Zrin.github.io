@@ -5,7 +5,7 @@ const { compact = false } = Astro.props as { compact?: boolean };
 
 <section class:list={['starplate', { 'is-compact': compact }]} data-starplate data-atlas data-works={JSON.stringify(atlasWorks)} aria-label="创作星图">
   <div class="sp-stage" data-stage>
-    <div class="sp-scroll" data-scroll data-lenis-prevent tabindex="0" role="region" aria-label="任意方向拖动旋转星图；方向键选择作品，Home 回到总览">
+    <div class="sp-scroll" data-scroll tabindex="0" role="region" aria-label="中央区域可任意方向拖动旋转；方向键选择作品，Home 回到总览">
       <div class="sp-runway" aria-hidden="true"></div>
     </div>
     <div class="sp-volume" data-volume aria-hidden="true">
@@ -18,7 +18,7 @@ const { compact = false } = Astro.props as { compact?: boolean };
     </div>
     <button class="sp-spin mono" type="button" data-spin aria-pressed="false">Pause · 暂停自转</button>
     <button class="sp-replay mono" type="button" data-replay aria-label="重播星图入场">REPLAY · 重演</button>
-    <span class="sp-hint mono">DRAG TO ORBIT <span>360° 拖动旋转 · 图外滑动页面</span></span>
+    <span class="sp-hint mono">DRAG TO ORBIT <span>中央拖动旋转 · 四周上下滑动</span></span>
   </div>
   <div class="sp-caption">
     <div class="sp-readout" aria-live="polite" aria-atomic="true">
@@ -90,11 +90,15 @@ const { compact = false } = Astro.props as { compact?: boolean };
   .starplate.is-compact .sp-center { display: none; }
   .starplate.is-compact .sp-caption { min-height: 0; padding: 8px 0 10px; border-bottom: 0; }
   .starplate.is-compact .sp-scroll { pointer-events:none; }
-  .sp-stage { touch-action:pinch-zoom; user-select:none; cursor:grab; }
+  .sp-stage { touch-action:pan-y pinch-zoom; user-select:none; cursor:grab; }
   .starplate[data-dragging=true] .sp-stage,.starplate[data-dragging=true] .sp-node { cursor:grabbing; }
   .starplate[data-motion-mounted]:not([data-entered]) .sp-volume,
   .starplate[data-motion-mounted]:not([data-entered]) .sp-nodes { will-change:opacity; }
   @media(max-width:999px) { .starplate.is-compact .sp-stage { height:clamp(380px,105vw,650px); } }
+  @media(any-pointer:coarse),(max-width:999px) {
+    .starplate .sp-scroll,.starplate.is-compact .sp-scroll { inset:auto; left:50%; top:48%; width:clamp(132px,52%,200px); height:auto; aspect-ratio:1; transform:translate(-50%,-50%); clip-path:circle(50%); border-radius:50%; pointer-events:auto; }
+    .sp-stage,.sp-node,.sp-pin { touch-action:pan-y pinch-zoom; }
+  }
   .starplate[data-dense=true] .sp-node span { display: none; }
   .starplate[data-dense=true] .sp-center strong { font-size: 28px; }
 
